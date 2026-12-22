@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: aether-chat-server
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build --workspace=@aether/shared && npm run build --workspace=@aether/server
+    startCommand: npm run start --workspace=@aether/server
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: CLIENT_ORIGIN
+        sync: false

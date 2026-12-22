@@ -72,7 +72,8 @@ export function LoginPage({ onAuthenticated }: LoginPageProps) {
   // Fetch server-configured Google Client ID if not set in Vite env
   useEffect(() => {
     if (clientId) return;
-    fetch('/api/auth/config')
+    const baseUrl = (import.meta.env.VITE_SERVER_URL || '').replace(/\/$/, '');
+    fetch(`${baseUrl}/api/auth/config`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { googleClientId?: string | null } | null) => {
         if (data?.googleClientId) {
@@ -104,7 +105,8 @@ export function LoginPage({ onAuthenticated }: LoginPageProps) {
           setLoadingGoogle(true);
           setError(null);
           try {
-            const res = await fetch('/api/auth/google', {
+            const baseUrl = (import.meta.env.VITE_SERVER_URL || '').replace(/\/$/, '');
+            const res = await fetch(`${baseUrl}/api/auth/google`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ credential: response.credential }),
