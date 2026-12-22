@@ -1,0 +1,23 @@
+{
+  "name": "aether-chat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Modern realtime collaborative chat platform with integrated streaming AI",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,web -c cyan,magenta \"npm run dev --workspace=@aether/server\" \"npm run dev --workspace=@aether/web\"",
+    "build": "npm run build --workspace=@aether/shared && npm run build --workspace=@aether/server && npm run build --workspace=@aether/web",
+    "typecheck": "npm run typecheck --workspace=@aether/shared && npm run typecheck --workspace=@aether/server && npm run typecheck --workspace=@aether/web",
+    "start": "npm run start --workspace=@aether/server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
