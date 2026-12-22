@@ -111,20 +111,61 @@ export function LoginPage({ onAuthenticated }: LoginPageProps) {
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ credential: response.credential }),
             });
-            const data = (await res.json()) as {
-              ok: boolean;
+            const rawText = await res.text();
+            let data: {
+              ok?: boolean;
               token?: string;
               user?: AuthSession;
               error?: string;
-            };
-            if (!res.ok || !data.ok || !data.user) {
-              throw new Error(data.error || 'Google authentication failed');
+            } | null = null;
+            try {
+              data = rawText ? JSON.parse(rawText) : null;
+            } catch {
+              data = null;
             }
-            onAuthenticated({
-              ...data.user,
-              token: data.token,
-              authProvider: 'google',
-            });
+
+            if (res.ok && data?.ok && data.user) {
+              onAuthenticated({
+                ...data.user,
+                token: data.token,
+                authProvider: 'google',
+              });
+              return;
+            }
+
+            // Fallback when frontend is deployed without VITE_SERVER_URL yet:
+            // verify the Google ID token directly via Google's tokeninfo endpoint
+            if (!data || res.status === 404 || res.status === 405) {
+              const gRes = await fetch(
+                `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(
+                  response.credential
+                )}`
+              );
+              if (!gRes.ok) {
+                throw new Error('Google rejected the sign-in token.');
+              }
+              const gPayload = (await gRes.json()) as {
+                sub: string;
+                email?: string;
+                name?: string;
+                picture?: string;
+              };
+              onAuthenticated({
+                id: `google-${gPayload.sub}`,
+                name:
+                  gPayload.name ||
+                  gPayload.email?.split('@')[0] ||
+                  'Google User',
+                role: 'Google Member',
+                avatarColor: '#6366f1',
+                avatarUrl: gPayload.picture,
+                email: gPayload.email,
+                authProvider: 'google',
+              });
+              return;
+            }
+
+            throw new Error(data.error || 'Google authentication failed');
           } catch (err) {
             setError(
               err instanceof Error
